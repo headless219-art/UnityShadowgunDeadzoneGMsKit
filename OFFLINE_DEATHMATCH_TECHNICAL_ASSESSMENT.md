@@ -76,3 +76,26 @@ Important limitations:
 - Do not add this script to a live original network prefab until its legacy `AgentHuman`/uLink components are safely removed or isolated in a Unity Editor pass. The new script alone cannot neutralize those components' lifecycle callbacks.
 
 This first code commit establishes a clean local character behavior path without changing the existing multiplayer implementation. The next step is to inspect and adapt the original character prefab serialization and animation setup, then replace the generic raycast weapon stub with a local weapon interface.
+
+
+## Non-negotiable preservation requirement (clarified by project owner)
+
+The objective is NOT to recreate or simplify Shadowgun DeadZone gameplay. Preserve the original game implementation and content wherever possible. The offline port must retain original character prefabs, skeletons, animation clips/state behavior, movement, aiming, weapon classes, recoil, reload, hit zones, projectile behavior, damage reactions, ragdoll, effects, sound, GOAP/A* behavior, Deathmatch HUD, scoring and respawn flow.
+
+Only replace online/session infrastructure with local equivalents: player identity/registration, RPC and state replication, server authority, matchmaking/session entry, cloud authentication/profile dependencies, and network-dependent spawn/score bookkeeping. Keep the multiplayer code path intact and isolated; do not globally remove uLink or rewrite original gameplay classes wholesale.
+
+The first generic `OfflineCharacterController` was an exploratory standalone prototype and does NOT satisfy this preservation requirement. It must not be attached to original character prefabs or treated as the final player/bot implementation. Its simplified raycast combat, movement, and AI are not substitutes for the original systems. Subsequent implementation should first map the original character prefab's serialized component graph and activation lifecycle, then introduce narrow offline adapters at the network boundary so original gameplay components can continue to run.
+
+## Revised implementation order
+
+1. Stop expanding the generic controller. Retain it only as an isolated experiment until a decision is made to remove it or repurpose it strictly as a test harness.
+2. Inspect the original owner/proxy/server prefab component graphs and their GUID references in a compatible Unity editor. Identify exactly which components are gameplay and which are network-role adapters.
+3. Introduce a local identity/session abstraction that replaces `NetworkPlayer` ownership for offline entities without changing character assets.
+4. Make `AgentHuman` use a local authority/role provider in offline mode, while preserving its existing network behavior in multiplayer mode.
+5. Replace only the online PPI lookup with a local profile/loadout adapter, so original `ComponentWeapons` and `WeaponManager` can instantiate the original weapons.
+6. Route original projectile/hit-zone damage and death/statistics through a local authoritative match controller instead of the uLink server checks.
+7. Drive original GOAP/agent actions for offline bots, with offline target registration and navigation. Do not substitute a simplified chase-and-fire AI unless the original behavior proves unusable.
+8. Wire the original Deathmatch scene, HUD, spawn points, score, and respawn into the local session.
+9. Validate compile, prefab lifecycle, animations, weapon behavior, bot behavior, and match loop in Unity before Android packaging.
+
+No original gameplay class should be broadly rewritten until the above dependency map is complete. Each patch should be narrow, separately committed, and validated before the next.
