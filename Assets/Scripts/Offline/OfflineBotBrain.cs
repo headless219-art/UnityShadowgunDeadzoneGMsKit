@@ -95,7 +95,9 @@ public class OfflineBotBrain : MonoBehaviour
 
         TargetVisible = HasLineOfSight(Target);
 
-        if (distance > PreferredCombatDistance && flatDirection.sqrMagnitude > 0.001f)
+        float preferredDistance = Mathf.Lerp(PreferredCombatDistance * 1.35f, PreferredCombatDistance * 0.70f, profile.Aggression);
+
+        if (distance > preferredDistance && flatDirection.sqrMagnitude > 0.001f)
         {
             Owner.BlackBoard.Desires.MoveDirection = flatDirection.normalized;
             Owner.BlackBoard.Desires.MoveSpeedModifier = 1.0f;
