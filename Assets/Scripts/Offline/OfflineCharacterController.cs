@@ -5,7 +5,6 @@
 // or disabled in a Unity Editor validation pass.
 //
 using UnityEngine;
-using UnityEngine.AI;
 
 public class OfflineCharacterController : MonoBehaviour
 {
@@ -145,14 +144,14 @@ public class OfflineCharacterController : MonoBehaviour
 
         if (distance > 12.0f)
         {
-            if (navAgent != null && navAgent.enabled && navAgent.isOnNavMesh)
+            if (navAgent != null && navAgent.enabled)
                 navAgent.SetDestination(currentTarget.transform.position);
             else
                 MoveWithCharacterController(toTarget.normalized * MoveSpeed);
         }
         else
         {
-            if (navAgent != null && navAgent.enabled && navAgent.isOnNavMesh)
+            if (navAgent != null && navAgent.enabled)
                 navAgent.ResetPath();
 
             moveInput = Vector3.zero;
