@@ -23,6 +23,11 @@ public class OfflineBotWeaponDriver : MonoBehaviour
         if (Owner == null || Brain == null || Owner.BlackBoard == null || !Owner.IsAlive)
             return;
 
+        // This driver is only valid while the explicit offline match authority
+        // is active and this character is registered as a local combatant.
+        if (!OfflineMatchAuthority.IsOfflineCombatant(Owner))
+            return;
+
         WeaponBase weapon = Owner.WeaponComponent != null ? Owner.WeaponComponent.GetCurrentWeapon() : null;
         if (weapon == null)
             return;
