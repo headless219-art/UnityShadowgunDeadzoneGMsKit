@@ -181,14 +181,23 @@ public abstract class WeaponBase : MonoBehaviour
 		get { return TransformShot.position; }
 	}
 
+	bool HasLocalFireAuthority
+	{
+		get
+		{
+			return Owner != null &&
+				(Owner.IsOwner || OfflineMatchAuthority.IsOfflineCombatant(Owner));
+		}
+	}
+
 	public bool IsBusy()
 	{
-		return Owner.IsOwner ? Busy > Time.timeSinceLevelLoad : false;
+		return HasLocalFireAuthority ? Busy > Time.timeSinceLevelLoad : false;
 	}
 
 	public bool IsFiring()
 	{
-		return Owner.IsOwner ? Firing > Time.timeSinceLevelLoad : false;
+		return HasLocalFireAuthority ? Firing > Time.timeSinceLevelLoad : false;
 	}
 
 	public bool IsProxy
