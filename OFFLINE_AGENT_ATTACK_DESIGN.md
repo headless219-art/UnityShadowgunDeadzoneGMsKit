@@ -20,6 +20,19 @@ Status: source inspection and implementation plan only. No gameplay code has bee
 5. Keep the online RPC path unchanged. Do not send standalone bot actions through the proxy firing consumer.
 6. Add regression checks for: empty clip, weapon switch while a shot is postponed, rapid-fire limit, invalid/dead owner, muzzle origin/direction, reload, and a valid hit registering damage.
 
+## Additional findings: weapon and projectile internals
+
+- `WeaponBase.Fire(fromPos, direction)` performs the final local weapon gate: for non-proxies it refuses to fire with an empty clip or while busy. On a successful shot it calls `SpawnProjectile`, then decreases clip ammo (except while controlling a drone), and sets both busy and firing timers.
+- Ammunition is therefore consumed inside `WeaponBase.Fire`; the offline action handler must not also decrement ammo or it will double-consume.
+- `WeaponBase.SpawnProjectile` derives dispersion, accuracy and damage modifiers from the owner, fills `Projectile.InitSettings` with the owning agent and ignore transform, then calls the existing `ProjectileManager`. Reusing this path preserves weapon-specific behavior and upgrades.
+- `Projectile.ProjectileUpdate` performs raycasts and sends `OnProjectileHit` to hit objects. Hit validation and raycast masks branch on `uLink.Network.isServer`.
+- `ProjectileManager.Update` advances projectiles only while the game state is Game or IngameMenu; its projectile spawn path also uses `uLink.Network.isServer` to decide whether to apply camera-frustum culling.
+- `WeaponBase.PlaySoundFire` returns immediately when `Owner.IsServer` is true. A local standalone authority that reuses the server weapon component may therefore need a separate local-audio treatment, rather than assuming server-side firing will automatically play player audio.
+
+## Consequence for implementation
+
+Do not simply set `Owner.IsServer = true` or globally force `uLink.Network.isServer` to make offline mode work. Those flags affect projectile collision masks, anticheat validation, frustum culling, and sound behavior. The next implementation step must define a deliberate standalone authority mode and test projectile hits against both world geometry and agents before enabling bots.
+
 ## Important open dependencies
 
 - Confirm where the blackboard action queue is drained and the order in which action handlers are invoked.
