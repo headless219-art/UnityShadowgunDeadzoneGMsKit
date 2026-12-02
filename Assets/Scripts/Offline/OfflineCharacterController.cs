@@ -41,7 +41,6 @@ public class OfflineCharacterController : MonoBehaviour
     private Animation legacyAnimation;
     private Vector3 verticalVelocity;
     private Vector3 moveInput;
-    private Vector3 aimPoint;
     private float nextFireTime;
     private float health;
     private int magazineAmmo;
@@ -77,7 +76,6 @@ public class OfflineCharacterController : MonoBehaviour
 
         health = MaxHealth;
         magazineAmmo = MagazineSize;
-        aimPoint = transform.position + transform.forward * 10.0f;
 
         if (navAgent != null)
             navAgent.enabled = (Mode == ControlMode.Bot);
@@ -161,6 +159,7 @@ public class OfflineCharacterController : MonoBehaviour
 
         if (distance > 12.0f)
         {
+            moveInput = toTarget.normalized;
             if (navAgent != null && navAgent.enabled)
                 navAgent.SetDestination(currentTarget.transform.position);
             else
@@ -287,6 +286,8 @@ public class OfflineCharacterController : MonoBehaviour
     public void ApplyDamage(float amount, OfflineCharacterController attacker)
     {
         if (isDead || amount <= 0.0f)
+            return;
+        if (attacker != null && attacker.TeamId == TeamId)
             return;
 
         health = Mathf.Max(0.0f, health - amount);
