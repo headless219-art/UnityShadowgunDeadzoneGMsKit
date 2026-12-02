@@ -65,8 +65,8 @@ public class OfflineMatchConfig
             return false;
         if (DifficultyMode == BotDifficultyMode.CustomMix && !HasValidCustomWeights())
             return false;
-        if (DifficultyMode < BotDifficultyMode.CustomMix ||
-            DifficultyMode > BotDifficultyMode.FixedPreset)
+        if ((int)DifficultyMode < (int)BotDifficultyMode.CustomMix ||
+            (int)DifficultyMode > (int)BotDifficultyMode.FixedPreset)
             return false;
         return true;
     }
