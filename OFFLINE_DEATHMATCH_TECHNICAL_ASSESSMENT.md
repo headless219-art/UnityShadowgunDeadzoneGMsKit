@@ -197,3 +197,8 @@ Important remaining prerequisites and limits:
 - WeaponBase.LinkToOwner() must have run so WeaponBase.Owner, the shot transform, animation timing, and owner-specific weapon state are initialized. The source trace confirms the method, not that the offline prefab lifecycle invokes it.
 - AgentActionAttack itself starts ACTIVE. Its subsequent lifecycle is coordinated by the existing animation/action system; no custom SetSuccess/SetFailed behavior has been added to the offline bridge without proving the original contract.
 - No Unity 5.3.5f1 compilation or runtime test has been performed. Thus the event dispatch and weapon call are confirmed by static source inspection, while actual projectile spawning, animation, ammo cadence, and damage remain unverified in an offline scene.
+
+
+The attack action's animation lifecycle was also traced. `AnimComponent.HandleAction()` forwards the event to `AnimFSM.DoAction()`. `AnimFSM` routes the Attack type to the existing idle animation state; `AnimStateIdle.HandleNewAction()` starts the original fire animation when present and retains the action, then marks it successful when its existing animation timing expires. The offline driver therefore leaves `AgentActionAttack` status management to this original animation state and does not force success immediately.
+
+The bot aim layer now writes the normalized aim vector to both `BlackBoard.FireDir` and `Desires.FireDirection`. The weapon driver reads `BlackBoard.FireDir` first, falling back to `Desires.FireDirection`, matching the original `ComponentWeaponsOwner` behavior for characters without `ComponentPlayerMPOwner`. It validates the vector before allocating an action, avoiding an unused pooled action if no valid aim direction exists.
