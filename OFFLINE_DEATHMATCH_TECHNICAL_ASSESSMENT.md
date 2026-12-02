@@ -17,7 +17,9 @@ Create a private, Android-only offline mode: one local human player versus AI-co
 - `GameZoneMP` derives its spawn-distance calculations from `Player.Players`, a dictionary keyed by `uLink.NetworkPlayer`.
 - `Agent` derives from `uLink.MonoBehaviour` and caches a uLink `NetworkView`. `AgentHuman` relies on uLink state for owner/server/proxy identity, spawning, damage, death, and network synchronization.
 - A GOAP/A* framework is present. However, `AgentHuman.UpdateAgent()` updates GOAP goals only when `PlayerComponent == Player.LocalInstance`. This means the presence of GOAP code does **not** mean autonomous multiplayer bots already exist.
+- `AgentHuman` exposes methods to register GOAP actions/goals and initialize the planner, but the code inspected so far does not establish that bot instances are created or configured by the multiplayer match.
 - `ComponentPlayerLocal` is the local-input component. The multiplayer owner/proxy/server components are separate variants. The local component alone does not prove that weapon, damage, death, spawn, score, and HUD flows can work without uLink.
+- `PlayerCache` pools the owner and proxy player prefabs and activates them through separate callbacks. The existing lifecycle therefore assumes network roles rather than a simple local bot/player object.
 
 ## Engineering conclusion
 
@@ -41,6 +43,6 @@ The safest implementation is an isolated offline runtime path on this branch, wi
 
 ## Next inspection tasks
 
-- Trace how `AgentHuman` is activated, how `InitializeGOAP()` and GOAP goals/actions are assigned, and whether any bot-specific setup exists in the project.
-- Inspect the Deathmatch scene's spawn points, player prefabs, and HUD wiring in Unity-compatible asset data.
+- Trace the prefab activation lifecycle and determine which serialized components initialize the local player's GOAP planner.
+- Inspect the Deathmatch scene's spawn points, player prefabs, and HUD wiring in a Unity-compatible editor.
 - Map every uLink dependency touched by player movement, weapon firing, damage, death, respawn, and statistics before implementing the offline runtime.
