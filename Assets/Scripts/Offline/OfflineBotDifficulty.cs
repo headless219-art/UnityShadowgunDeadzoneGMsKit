@@ -73,6 +73,8 @@ public class OfflineBotDifficulty : MonoBehaviour
             Level = SkillLevel.Intermediate;
         else if ((roll -= IntermediateWeight) < AdvancedWeight)
             Level = SkillLevel.Advanced;
+        else if ((roll -= AdvancedWeight) < ProWeight)
+            Level = SkillLevel.Pro;
         else if ((roll -= ProWeight) < EliteWeight)
             Level = SkillLevel.Elite;
         else
