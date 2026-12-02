@@ -103,7 +103,7 @@ No original gameplay class should be broadly rewritten until the above dependenc
 
 ## Random Deathmatch bot skill profiles — first module
 
-Added `Assets/Scripts/Offline/OfflineBotDifficulty.cs`. Each bot can be assigned a random skill level using weighted selection. Default roster weights are Amateur 40%, Intermediate 30%, Advanced 20%, Pro 10%; these are configurable in the Inspector.
+Added `Assets/Scripts/Offline/OfflineBotDifficulty.cs`. Each bot can be assigned a random skill level using weighted selection. Current default weights are Amateur 40%, Intermediate 25%, Advanced 20%, Pro 9.5%, Elite 5%, and Nightmare 0.5% (total 100%); all weights are configurable in the Inspector. Elite and Nightmare use faster reaction/decision intervals, tighter aim error, wider awareness, longer bursts, and stronger cover/dodge preferences than Pro.
 
 The profile exposes tuning values for reaction delay, aim error, awareness range, burst length, aggression, cover preference, dodge preference, and tactical decision interval. The intent is to vary decision quality and consistency—not health, weapon damage, or other unfair combat statistics.
 
