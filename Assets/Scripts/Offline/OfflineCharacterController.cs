@@ -8,10 +8,12 @@ using UnityEngine;
 
 public class OfflineCharacterController : MonoBehaviour
 {
+    private static readonly List<OfflineCharacterController> ActiveCharacters = new List<OfflineCharacterController>();
     public enum ControlMode { Player, Bot }
 
     [Header("Control")]
     public ControlMode Mode = ControlMode.Bot;
+    public int TeamId = 0;
     public Transform AimOrigin;
     public Transform Muzzle;
     public float MoveSpeed = 4.0f;
@@ -51,6 +53,17 @@ public class OfflineCharacterController : MonoBehaviour
     public int MagazineAmmo { get { return magazineAmmo; } }
     public int ReserveAmmoCount { get { return ReserveAmmo; } }
     public OfflineCharacterController Target { get { return currentTarget; } }
+
+    void OnEnable()
+    {
+        if (!ActiveCharacters.Contains(this))
+            ActiveCharacters.Add(this);
+    }
+
+    void OnDisable()
+    {
+        ActiveCharacters.Remove(this);
+    }
 
     void Awake()
     {
@@ -127,6 +140,9 @@ public class OfflineCharacterController : MonoBehaviour
     void UpdateBotMovement()
     {
         if (currentTarget == null || currentTarget.IsDead)
+            currentTarget = FindNearestEnemy();
+
+        if (currentTarget == null)
         {
             moveInput = Vector3.zero;
             return;
@@ -158,6 +174,26 @@ public class OfflineCharacterController : MonoBehaviour
             if (Time.time >= nextFireTime)
                 FireAt(currentTarget.GetAimPosition());
         }
+    }
+
+    OfflineCharacterController FindNearestEnemy()
+    {
+        OfflineCharacterController best = null;
+        float bestDistance = float.MaxValue;
+        for (int i = 0; i < ActiveCharacters.Count; i++)
+        {
+            OfflineCharacterController candidate = ActiveCharacters[i];
+            if (candidate == null || candidate == this || candidate.isDead || candidate.TeamId == TeamId)
+                continue;
+
+            float distance = (candidate.transform.position - transform.position).sqrMagnitude;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = candidate;
+            }
+        }
+        return best;
     }
 
     void MoveWithCharacterController(Vector3 direction)
@@ -291,7 +327,7 @@ public class OfflineCharacterController : MonoBehaviour
         if (navAgent != null)
         {
             navAgent.enabled = (Mode == ControlMode.Bot);
-            if (navAgent.enabled && navAgent.isOnNavMesh)
+            if (navAgent.enabled)
                 navAgent.Warp(spawn.position);
         }
 
