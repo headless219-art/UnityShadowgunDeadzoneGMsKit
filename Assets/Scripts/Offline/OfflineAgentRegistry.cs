@@ -14,6 +14,11 @@ public static class OfflineAgentRegistry
         get { return Agents.Count; }
     }
 
+    public static bool IsRegistered(AgentHuman agent)
+    {
+        return agent != null && Agents.Contains(agent);
+    }
+
     public static void Register(AgentHuman agent)
     {
         if (agent == null)
