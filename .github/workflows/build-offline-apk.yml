@@ -1,0 +1,95 @@
+name: Build Shadowgun DeadZone Offline APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build_android_apk:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout offline project
+        uses: actions/checkout@v4
+        with:
+          ref: offline-cloud-alpha
+          lfs: true
+
+      - name: Download Unity 5.3.5f1 installers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'unity535'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $items = @(
+            @{Name='Editor'; Url='https://download.unity3d.com/download_unity/960ebf59018a/Windows64EditorInstaller/UnitySetup64-5.3.5f1.exe'; Path=(Join-Path $dir 'UnitySetup64-5.3.5f1.exe')},
+            @{Name='Android'; Url='https://download.unity3d.com/download_unity/960ebf59018a/TargetSupportInstaller/UnitySetup-Android-Support-for-Editor-5.3.5f1.exe'; Path=(Join-Path $dir 'UnitySetup-Android-Support-for-Editor-5.3.5f1.exe')}
+          )
+          foreach ($item in $items) {
+            & curl.exe --fail --location --retry 3 --retry-delay 3 --output $item.Path $item.Url
+            if ($LASTEXITCODE -ne 0) { throw "Download failed: $($item.Name)" }
+            $sig = Get-AuthenticodeSignature $item.Path
+            if ($sig.Status -ne 'Valid') { throw "Invalid Authenticode signature: $($item.Name)" }
+          }
+
+      - name: Install Unity Editor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'unity535/UnitySetup64-5.3.5f1.exe'
+          $p = Start-Process -FilePath $installer -ArgumentList @('/S','/D=D:\Unity535') -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Unity Editor installer failed: $($p.ExitCode)" }
+          $exe = 'D:\Unity535\Editor\Unity.exe'
+          if (!(Test-Path $exe)) {
+            $found = Get-ChildItem 'D:\Unity535' -Filter Unity.exe -Recurse | Select-Object -First 1
+            if (!$found) { throw 'Unity.exe not found' }
+            $exe = $found.FullName
+          }
+          "UNITY_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Install Android Build Support
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'unity535/UnitySetup-Android-Support-for-Editor-5.3.5f1.exe'
+          $p = Start-Process -FilePath $installer -ArgumentList @('/S','/D=D:\Unity535') -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Android Support installer failed: $($p.ExitCode)" }
+          if (!(Test-Path 'D:\Unity535\Editor\Data\PlaybackEngines\AndroidPlayer')) {
+            throw 'AndroidPlayer module was not found'
+          }
+
+      - name: Attempt Unity Android APK build
+        id: unity_build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'unity-apk-build.log'
+          $project = (Get-Location).Path
+          Write-Host "UNITY_EXE=$env:UNITY_EXE"
+          Write-Host "PROJECT=$project"
+          $p = Start-Process -FilePath $env:UNITY_EXE -ArgumentList @(
+            '-batchmode','-nographics','-quit',
+            '-projectPath', $project,
+            '-executeMethod','OfflineAndroidBuild.PerformBuild',
+            '-logFile', $log
+          ) -Wait -PassThru
+          Write-Host "UNITY_PROCESS_EXIT=$($p.ExitCode)"
+          if (Test-Path $log) { Get-Content $log -Tail 250 }
+          $apk = Join-Path $project 'Build/Android/ShadowgunDeadzoneOffline.apk'
+          if (Test-Path $apk) {
+            Write-Host "APK_FOUND=$apk"
+            Write-Host "APK_BYTES=$((Get-Item $apk).Length)"
+          } else {
+            Write-Error 'APK was not generated. See Unity log artifact for the exact reason.'
+            exit 1
+          }
+
+      - name: Upload APK and Unity build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadowgun-deadzone-offline-build
+          path: |
+            Build/Android/ShadowgunDeadzoneOffline.apk
+            ${{ runner.temp }}/unity-apk-build.log
+          if-no-files-found: warn
+          retention-days: 7
