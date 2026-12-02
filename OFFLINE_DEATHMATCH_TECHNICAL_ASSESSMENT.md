@@ -1,0 +1,46 @@
+# Offline Deathmatch Port — Technical Assessment
+
+Branch: `offline-deathmatch-prototype`
+Base: original Game Master's Kit snapshot (Unity 5.3.5f1)
+
+## Goal
+
+Create a private, Android-only offline mode: one local human player versus AI-controlled opponents in a Deathmatch match, using the supplied Game Master's Kit content. Do not modify the upstream repository.
+
+## Verified project facts
+
+- `ProjectSettings/ProjectVersion.txt` identifies Unity Editor `5.3.5f1`.
+- The checked-in scenes include `mp_core` and `mp_vortex`, plus menu/loading/dedicated-server scenes. The recursive project tree does not contain a `tutorial.unity` scene, although `Game.StartTutorial()` requests a scene named `tutorial`.
+- Deathmatch scene logic is represented by `GameZoneDeathMatch : GameZoneMP`; it has a list of player spawn points and selects spawn positions based on the registered players.
+- `Mission` loads the in-game GUI additively and contains focus/pause handling that assumes a uLink client.
+- `Game.StartNewMultiplayerGame()` creates `Client` and connects through uLink. `Client.ConnectToServer()` passes identity values from `CloudUser.instance`; this is not an offline entry point.
+- `GameZoneMP` derives its spawn-distance calculations from `Player.Players`, a dictionary keyed by `uLink.NetworkPlayer`.
+- `Agent` derives from `uLink.MonoBehaviour` and caches a uLink `NetworkView`. `AgentHuman` relies on uLink state for owner/server/proxy identity, spawning, damage, death, and network synchronization.
+- A GOAP/A* framework is present. However, `AgentHuman.UpdateAgent()` updates GOAP goals only when `PlayerComponent == Player.LocalInstance`. This means the presence of GOAP code does **not** mean autonomous multiplayer bots already exist.
+- `ComponentPlayerLocal` is the local-input component. The multiplayer owner/proxy/server components are separate variants. The local component alone does not prove that weapon, damage, death, spawn, score, and HUD flows can work without uLink.
+
+## Engineering conclusion
+
+Do not try to solve offline play by merely pointing the client at localhost or by starting the dedicated-server scene. The game simulation is coupled to uLink in multiple layers, and the normal client connection path also assumes an authenticated CloudUser.
+
+The safest implementation is an isolated offline runtime path on this branch, with the multiplayer path left intact:
+
+1. Introduce an explicit offline match/session state and entry point.
+2. Build a local player registration path that does not require a real `uLink.NetworkPlayer` connection.
+3. Add an offline match controller for team/deathmatch state, score, kill/death, timer, respawn, and local persistence.
+4. Add an offline bot controller that can drive an existing AgentHuman safely, or use a separate local bot actor if the AgentHuman/uLink coupling is too invasive.
+5. Adapt only the scene/UI and combat interfaces needed by offline play; preserve the existing multiplayer code path.
+6. Validate in the Unity Editor before attempting Android packaging.
+
+## Immediate technical risks
+
+- Unity 5.3.5f1 is very old relative to Android 15 and current Android toolchains. A successful Android build cannot be assumed.
+- uLink runtime binaries/licensing and old Unity Android support may block a modern-device build even after gameplay code is adapted.
+- Scene and prefab assets are Unity-serialized binary/text assets; their object references and component wiring must be inspected in a compatible Unity editor before changing them.
+- No APK has been built or tested. This repository inspection is static source analysis only.
+
+## Next inspection tasks
+
+- Trace how `AgentHuman` is activated, how `InitializeGOAP()` and GOAP goals/actions are assigned, and whether any bot-specific setup exists in the project.
+- Inspect the Deathmatch scene's spawn points, player prefabs, and HUD wiring in Unity-compatible asset data.
+- Map every uLink dependency touched by player movement, weapon firing, damage, death, respawn, and statistics before implementing the offline runtime.
