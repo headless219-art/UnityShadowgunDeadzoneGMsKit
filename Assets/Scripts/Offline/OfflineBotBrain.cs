@@ -167,7 +167,7 @@ public class OfflineBotBrain : MonoBehaviour
         if (!Physics.Raycast(origin, direction.normalized, out hit, distance + 0.1f, mask))
             return false;
 
-        AgentHuman hitAgent = hit.transform.GetComponent<AgentHuman>();
+        AgentHuman hitAgent = hit.transform.GetComponentInParent<AgentHuman>();
         return hitAgent == candidate;
     }
 
