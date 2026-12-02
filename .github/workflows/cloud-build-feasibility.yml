@@ -1,0 +1,36 @@
+name: Legacy Unity Android cloud feasibility
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check official GameCI image availability
+        shell: bash
+        run: |
+          set -uo pipefail
+          IMAGE="unityci/editor:5.3.5f1-android-3"
+          echo "Checking Docker image: ${IMAGE}"
+          if docker manifest inspect "${IMAGE}" >/tmp/image-manifest.json 2>/tmp/image-error.txt; then
+            echo "IMAGE_AVAILABLE=true"
+            head -c 1200 /tmp/image-manifest.json
+          else
+            echo "IMAGE_AVAILABLE=false"
+            cat /tmp/image-error.txt
+            echo "Unity 5.3.5f1 is older than GameCI's routinely supported Android range."
+            echo "A custom legacy image and manually pinned Android SDK/NDK would be required."
+          fi
+
+      - name: Confirm project version
+        uses: actions/checkout@v4
+      - name: Print exact Unity version and build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep '^m_EditorVersion:' ProjectSettings/ProjectVersion.txt
+          test -f Assets/Editor/Offline/OfflineMainMenuSceneBuilder.cs
+          test -f Assets/Scripts/Offline/OfflineMainMenu.cs
+          echo "Offline main-menu sources are present."
+          echo "This probe does not activate Unity, compile the project, or produce an APK."
