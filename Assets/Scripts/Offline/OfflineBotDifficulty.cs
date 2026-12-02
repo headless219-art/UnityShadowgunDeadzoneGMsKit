@@ -12,7 +12,9 @@ public class OfflineBotDifficulty : MonoBehaviour
         Amateur,
         Intermediate,
         Advanced,
-        Pro
+        Pro,
+        Elite,
+        Nightmare
     }
 
     [System.Serializable]
@@ -35,9 +37,11 @@ public class OfflineBotDifficulty : MonoBehaviour
     public SkillLevel Level = SkillLevel.Amateur;
 
     [Range(0, 100)] public int AmateurWeight = 40;
-    [Range(0, 100)] public int IntermediateWeight = 30;
+    [Range(0, 100)] public int IntermediateWeight = 25;
     [Range(0, 100)] public int AdvancedWeight = 20;
-    [Range(0, 100)] public int ProWeight = 10;
+    [Range(0, 100)] public int ProWeight = 9;
+    [Range(0, 100)] public int EliteWeight = 5;
+    [Range(0, 100)] public int NightmareWeight = 1;
 
     [Header("Runtime profile (read-only at runtime)")]
     [SerializeField] private Profile Current = new Profile();
@@ -55,7 +59,7 @@ public class OfflineBotDifficulty : MonoBehaviour
 
     public void RandomizeLevel()
     {
-        int total = AmateurWeight + IntermediateWeight + AdvancedWeight + ProWeight;
+        int total = AmateurWeight + IntermediateWeight + AdvancedWeight + ProWeight + EliteWeight + NightmareWeight;
         if (total <= 0)
         {
             Level = SkillLevel.Amateur;
@@ -69,8 +73,10 @@ public class OfflineBotDifficulty : MonoBehaviour
             Level = SkillLevel.Intermediate;
         else if ((roll -= IntermediateWeight) < AdvancedWeight)
             Level = SkillLevel.Advanced;
+        else if ((roll -= ProWeight) < EliteWeight)
+            Level = SkillLevel.Elite;
         else
-            Level = SkillLevel.Pro;
+            Level = SkillLevel.Nightmare;
     }
 
     public void SetLevel(SkillLevel level)
@@ -124,7 +130,7 @@ public class OfflineBotDifficulty : MonoBehaviour
                 Current.TacticalDecisionInterval = 0.50f;
                 break;
 
-            default: // Pro
+            case SkillLevel.Pro:
                 Current.ReactionDelayMin = 0.16f;
                 Current.ReactionDelayMax = 0.32f;
                 Current.AimErrorDegrees = 1.25f;
@@ -135,6 +141,32 @@ public class OfflineBotDifficulty : MonoBehaviour
                 Current.CoverPreference = 0.85f;
                 Current.DodgePreference = 0.70f;
                 Current.TacticalDecisionInterval = 0.28f;
+                break;
+
+            case SkillLevel.Elite:
+                Current.ReactionDelayMin = 0.10f;
+                Current.ReactionDelayMax = 0.20f;
+                Current.AimErrorDegrees = 0.75f;
+                Current.AwarenessRange = 68.0f;
+                Current.BurstShotsMin = 6;
+                Current.BurstShotsMax = 10;
+                Current.Aggression = 0.80f;
+                Current.CoverPreference = 0.90f;
+                Current.DodgePreference = 0.82f;
+                Current.TacticalDecisionInterval = 0.20f;
+                break;
+
+            default: // Nightmare
+                Current.ReactionDelayMin = 0.05f;
+                Current.ReactionDelayMax = 0.12f;
+                Current.AimErrorDegrees = 0.35f;
+                Current.AwarenessRange = 80.0f;
+                Current.BurstShotsMin = 7;
+                Current.BurstShotsMax = 12;
+                Current.Aggression = 0.88f;
+                Current.CoverPreference = 0.95f;
+                Current.DodgePreference = 0.92f;
+                Current.TacticalDecisionInterval = 0.12f;
                 break;
         }
     }
