@@ -10,6 +10,7 @@ on:
       - 'Assets/Scripts/Agents/AgentActions/AgentActionAttack.cs'
       - 'Assets/Scripts/Agents/ComponentWeapons/**'
       - 'Assets/Scripts/Networking/ComponentNetworkAction.cs'
+      - 'Assets/Scripts/Offline/OfflineMatchConfig.cs'
       - '.github/workflows/offline-preflight.yml'
 
 jobs:
@@ -49,4 +50,17 @@ jobs:
               ;;
           esac
 
-          echo "Preflight passed. This job checks source presence and architecture only; it does NOT compile an APK."
+          OFFLINE_CONFIG="Assets/Scripts/Offline/OfflineMatchConfig.cs"
+          test -f "$OFFLINE_CONFIG"
+          echo "Offline match configuration checks:"
+          grep -q "MaxBots = 25" "$OFFLINE_CONFIG"
+          grep -q "TierCount = 6" "$OFFLINE_CONFIG"
+          grep -q "WeightTotal = 1000" "$OFFLINE_CONFIG"
+          grep -q "GetEffectiveBotCount" "$OFFLINE_CONFIG"
+          grep -q "HasValidCustomWeights" "$OFFLINE_CONFIG"
+          grep -q "PickCustomTier" "$OFFLINE_CONFIG"
+          grep -q "RandomPresetResolved" "$OFFLINE_CONFIG"
+          grep -q "SaveLocal" "$OFFLINE_CONFIG"
+          grep -q "LoadLocal" "$OFFLINE_CONFIG"
+          echo "Static offline config checks passed."
+          echo "Preflight passed. This job checks source presence and key invariants only; it does NOT compile C# or build an APK."
