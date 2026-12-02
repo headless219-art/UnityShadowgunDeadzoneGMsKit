@@ -16,10 +16,13 @@ Create a private, Android-only offline mode: one local human player versus AI-co
 - `Game.StartNewMultiplayerGame()` creates `Client` and connects through uLink. `Client.ConnectToServer()` passes identity values from `CloudUser.instance`; this is not an offline entry point.
 - `GameZoneMP` derives its spawn-distance calculations from `Player.Players`, a dictionary keyed by `uLink.NetworkPlayer`.
 - `Agent` derives from `uLink.MonoBehaviour` and caches a uLink `NetworkView`. `AgentHuman` relies on uLink state for owner/server/proxy identity, spawning, damage, death, and network synchronization.
-- A GOAP/A* framework is present. However, `AgentHuman.UpdateAgent()` updates GOAP goals only when `PlayerComponent == Player.LocalInstance`. This means the presence of GOAP code does **not** mean autonomous multiplayer bots already exist.
-- `AgentHuman` exposes methods to register GOAP actions/goals and initialize the planner, but the code inspected so far does not establish that bot instances are created or configured by the multiplayer match.
+- A GOAP/A* framework is present, but the inspected setup does not establish an autonomous bot system. `ComponentPlayerMPOwner.Start()` registers GOAP actions and goals on the multiplayer owner-player component. Separately, `AgentHuman.UpdateAgent()` only advances GOAP goals when `PlayerComponent == Player.LocalInstance`. This is not evidence that NPC/bot characters are spawned or run as autonomous opponents.
 - `ComponentPlayerLocal` is the local-input component. The multiplayer owner/proxy/server components are separate variants. The local component alone does not prove that weapon, damage, death, spawn, score, and HUD flows can work without uLink.
 - `PlayerCache` pools the owner and proxy player prefabs and activates them through separate callbacks. The existing lifecycle therefore assumes network roles rather than a simple local bot/player object.
+- Weapon initialization is not self-contained: `ComponentWeapons.Activate()` obtains the player's loadout from `PPIManager` using `Owner.NetworkView.owner`, then creates weapons through `WeaponManager`. Weapon upgrades also look up persistent player information through that network owner.
+- The weapon component variants split responsibilities by network role: `ComponentWeaponsOwner` is tied to player HUD and local fire input; `ComponentWeaponsServer` handles server-side ammo pickup and weapon use; `ComponentWeaponsProxy` handles replicated proxy actions.
+- `AgentHuman.TakeDamage()` applies damage/death only when `uLink.Network.isServer` is true. Projectile raycast masks and hit validation also branch on uLink server/client state. This is a central blocker for an offline match: merely spawning local prefabs will not make kills work.
+- Match spawn selection uses registered network players and network-aware GameZone code. The spawn point assets exist, but a local offline registration and respawn loop still needs to be implemented.
 
 ## Engineering conclusion
 
@@ -29,10 +32,12 @@ The safest implementation is an isolated offline runtime path on this branch, wi
 
 1. Introduce an explicit offline match/session state and entry point.
 2. Build a local player registration path that does not require a real `uLink.NetworkPlayer` connection.
-3. Add an offline match controller for team/deathmatch state, score, kill/death, timer, respawn, and local persistence.
-4. Add an offline bot controller that can drive an existing AgentHuman safely, or use a separate local bot actor if the AgentHuman/uLink coupling is too invasive.
-5. Adapt only the scene/UI and combat interfaces needed by offline play; preserve the existing multiplayer code path.
-6. Validate in the Unity Editor before attempting Android packaging.
+3. Provide a local player profile/loadout source or a carefully scoped local PPI adapter, so weapon setup does not require a cloud-backed player identity.
+4. Add an offline match controller for team/deathmatch state, score, kill/death, timer, respawn, and local persistence.
+5. Add an offline bot controller that can drive an existing AgentHuman safely, or use a separate local bot actor if the AgentHuman/uLink coupling is too invasive.
+6. Route projectile hit validation and damage through a local authoritative simulation path, without weakening or changing the existing multiplayer server checks.
+7. Adapt only the scene/UI and combat interfaces needed by offline play; preserve the existing multiplayer code path.
+8. Validate in the Unity Editor before attempting Android packaging.
 
 ## Immediate technical risks
 
@@ -43,6 +48,7 @@ The safest implementation is an isolated offline runtime path on this branch, wi
 
 ## Next inspection tasks
 
-- Trace the prefab activation lifecycle and determine which serialized components initialize the local player's GOAP planner.
-- Inspect the Deathmatch scene's spawn points, player prefabs, and HUD wiring in a Unity-compatible editor.
-- Map every uLink dependency touched by player movement, weapon firing, damage, death, respawn, and statistics before implementing the offline runtime.
+- Inspect the prefab activation lifecycle and serialized component wiring for owner/proxy/server character variants.
+- Identify all player-profile/PPI assumptions in weapon, gadgets, match HUD, score and respawn code.
+- Inspect Deathmatch scene spawn points, navigation data, and HUD wiring in a Unity-compatible editor.
+- Map the remaining uLink dependencies touched by movement, weapon firing, projectile collision, damage, death, respawn, and statistics before implementing the offline runtime.
