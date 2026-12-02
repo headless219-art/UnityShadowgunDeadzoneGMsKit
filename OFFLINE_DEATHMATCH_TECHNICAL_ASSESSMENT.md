@@ -52,3 +52,27 @@ The safest implementation is an isolated offline runtime path on this branch, wi
 - Identify all player-profile/PPI assumptions in weapon, gadgets, match HUD, score and respawn code.
 - Inspect Deathmatch scene spawn points, navigation data, and HUD wiring in a Unity-compatible editor.
 - Map the remaining uLink dependencies touched by movement, weapon firing, projectile collision, damage, death, respawn, and statistics before implementing the offline runtime.
+
+
+## Offline character prototype — first implementation
+
+A new isolated script has been added at `Assets/Scripts/Offline/OfflineCharacterController.cs`.
+
+Current prototype capabilities:
+
+- Has no direct references to uLink, `NetworkView`, RPC, `Client`, or `Server`.
+- Supports Player and Bot control modes.
+- Supports team IDs and automatic nearest-enemy acquisition for bots.
+- Supports basic movement, turning, raycast firing, magazine/reserve ammunition, reload, health, death notification, and respawn positioning.
+- Uses optional legacy `Animation` clips when the supplied character model exposes compatible clip names.
+- Uses an optional `NavMeshAgent` for bot movement; a baked NavMesh is needed for reliable navigation.
+
+Important limitations:
+
+- This is an isolated offline character foundation, not yet wired into the original Assassin/Soldier/etc. prefabs or any scene.
+- The current firing implementation is a generic raycast prototype. It does not yet instantiate the original DeadZone weapon classes, muzzle effects, recoil, hit zones, or weapon-specific behavior.
+- The bot currently pursues the nearest opposing character and fires at close range. It does not yet use cover, tactical GOAP, obstacle-aware target selection, or squad behavior.
+- The script has not been compiled in Unity 5.3.5f1 or run on Android. Unity API compatibility and prefab integration remain unverified.
+- Do not add this script to a live original network prefab until its legacy `AgentHuman`/uLink components are safely removed or isolated in a Unity Editor pass. The new script alone cannot neutralize those components' lifecycle callbacks.
+
+This first code commit establishes a clean local character behavior path without changing the existing multiplayer implementation. The next step is to inspect and adapt the original character prefab serialization and animation setup, then replace the generic raycast weapon stub with a local weapon interface.
