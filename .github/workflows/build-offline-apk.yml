@@ -1,6 +1,9 @@
 name: Build Shadowgun DeadZone Offline APK
 
 on:
+  push:
+    branches:
+      - offline-cloud-alpha
   workflow_dispatch:
 
 jobs:
