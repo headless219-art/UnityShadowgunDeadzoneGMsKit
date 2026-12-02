@@ -9,42 +9,30 @@ on:
         default: offline-cloud-alpha
 
 jobs:
-  probe:
-    runs-on: ubuntu-latest
+  windows_probe:
+    runs-on: windows-latest
     steps:
-      - name: Download and verify official Unity 5.3.5f1 Linux editor
-        shell: bash
+      - name: Check official Unity 5.3.5f1 Windows installers
+        shell: pwsh
         run: |
-          set -euo pipefail
-          URL="https://download.unity3d.com/download_unity/linux/unity-editor-5.3.5f1+20160525_amd64.deb"
-          EXPECTED="db9c7253d12393543099894a9d2ea523ff7a3b60"
-          mkdir -p /tmp/unity-legacy
-          echo "Downloading official Unity editor package..."
-          curl --fail --location --retry 3 --output /tmp/unity-legacy/unity-editor.deb "$URL"
-          echo "Downloaded bytes:"
-          stat -c '%s' /tmp/unity-legacy/unity-editor.deb
-          echo "Verifying SHA-1..."
-          ACTUAL="$(sha1sum /tmp/unity-legacy/unity-editor.deb | awk '{print $1}')"
-          echo "EXPECTED_SHA1=$EXPECTED"
-          echo "ACTUAL_SHA1=$ACTUAL"
-          test "$ACTUAL" = "$EXPECTED"
-          echo "UNITY_PACKAGE_CHECKSUM=PASS"
-          echo "Inspecting Debian package metadata..."
-          dpkg-deb --info /tmp/unity-legacy/unity-editor.deb | head -n 35
-          echo "Checking package file list for Android build support references..."
-          if dpkg-deb --contents /tmp/unity-legacy/unity-editor.deb | grep -i -m 20 'android\|sdk\|ndk'; then
-            echo "ANDROID_REFERENCES_FOUND=true"
-          else
-            echo "ANDROID_REFERENCES_FOUND=false"
-          fi
-          echo "Editor package verified; it has NOT been installed or activated."
+          $ErrorActionPreference = 'Stop'
+          $urls = @(
+            'https://download.unity3d.com/download_unity/960ebf59018a/Windows64EditorInstaller/UnitySetup64-5.3.5f1.exe',
+            'https://download.unity3d.com/download_unity/960ebf59018a/TargetSupportInstaller/UnitySetup-Android-Support-for-Editor-5.3.5f1.exe'
+          )
+          foreach ($url in $urls) {
+            Write-Host "PROBE_URL=$url"
+            & curl.exe --location --silent --show-error --output NUL --write-out 'HTTP_STATUS=%{http_code}; CONTENT_TYPE=%{content_type}; BYTES=%{size_download}; FINAL_URL=%{url_effective}' --range 0-0 $url
+            if ($LASTEXITCODE -ne 0) { Write-Host "CURL_EXIT=$LASTEXITCODE" }
+          }
+          Write-Host 'No installer is downloaded in full or installed in this probe.'
 
-      - name: Check runner capacity
-        shell: bash
+      - name: Check Windows runner capacity
+        shell: pwsh
         run: |
-          set -euo pipefail
-          df -h /
-          free -h
+          Get-PSDrive -PSProvider FileSystem | Format-Table -AutoSize
+          Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version
 
       - name: Checkout offline project branch
         uses: actions/checkout@v4
@@ -53,11 +41,11 @@ jobs:
           lfs: true
 
       - name: Verify legacy project inputs
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          grep '^m_EditorVersion:' ProjectSettings/ProjectVersion.txt
-          test -f Assets/Editor/Offline/OfflineMainMenuSceneBuilder.cs
-          test -f Assets/Scripts/Offline/OfflineMainMenu.cs
-          echo "Offline main-menu sources are present."
-          echo "This probe does not compile the project or produce an APK."
+          $version = Get-Content ProjectSettings/ProjectVersion.txt | Select-String '^m_EditorVersion:'
+          Write-Host $version
+          if (!(Test-Path Assets/Editor/Offline/OfflineMainMenuSceneBuilder.cs)) { throw 'Scene builder missing' }
+          if (!(Test-Path Assets/Scripts/Offline/OfflineMainMenu.cs)) { throw 'Main menu source missing' }
+          Write-Host 'Offline main-menu sources are present.'
+          Write-Host 'This probe does not activate Unity, compile the project, or produce an APK.'
