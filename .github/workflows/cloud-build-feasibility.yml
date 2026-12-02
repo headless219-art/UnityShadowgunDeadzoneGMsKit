@@ -2,6 +2,11 @@ name: Legacy Unity Android cloud feasibility
 
 on:
   workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch containing the offline menu project
+        required: true
+        default: offline-cloud-alpha
 
 jobs:
   probe:
@@ -19,12 +24,15 @@ jobs:
           else
             echo "IMAGE_AVAILABLE=false"
             cat /tmp/image-error.txt
-            echo "Unity 5.3.5f1 is older than GameCI's routinely supported Android range."
             echo "A custom legacy image and manually pinned Android SDK/NDK would be required."
           fi
 
-      - name: Confirm project version
+      - name: Checkout offline project branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          lfs: true
+
       - name: Print exact Unity version and build inputs
         shell: bash
         run: |
