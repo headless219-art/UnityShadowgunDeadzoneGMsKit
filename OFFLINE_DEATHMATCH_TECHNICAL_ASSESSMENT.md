@@ -148,3 +148,10 @@ Consequently, the next code change should not yet implement a guessed timer-base
 ### Remaining verification gate
 
 The current source inspection still does not establish that `ComponentWeaponsProxy` can serve as a complete local weapon action handler. The earlier bot driver queues `AgentActionAttack` and assumes this component will invoke the original weapon fire path; that assumption remains unverified. Likewise, the local stats are not yet connected to the original Deathmatch HUD or score limit. No scene has been wired and no Unity compile, runtime test, or Android build has been performed.
+
+
+## Offline bot perception correction
+
+A source review of `OfflineBotBrain.HasLineOfSight()` found that the raycast hit test used `hit.transform.GetComponent<AgentHuman>()`. Original character hit zones are child colliders, so the hit transform may not be the root object carrying `AgentHuman`. That could incorrectly reject a valid visible target. The lookup now uses `GetComponentInParent<AgentHuman>()` so a hit on a child hit-zone can resolve to its owning character. This is a narrowly scoped perception fix; it still requires Unity 5.3.5f1 compilation and in-scene testing.
+
+The weapon bridge remains an unresolved verification item. `OfflineBotWeaponDriver` queues `AgentActionAttack` and is currently declared to require `ComponentWeaponsProxy`, but the source file for that component has not yet been located and inspected in the checked-out project tree. Do not treat original weapon firing as confirmed until its action handler is verified. In particular, the driver must not be considered validated merely because it creates an `AgentActionAttack`.
