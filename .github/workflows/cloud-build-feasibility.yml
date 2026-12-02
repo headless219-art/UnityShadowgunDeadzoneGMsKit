@@ -12,27 +12,32 @@ jobs:
   windows_probe:
     runs-on: windows-latest
     steps:
-      - name: Check official Unity 5.3.5f1 Windows installers
+      - name: Download full official Unity 5.3.5f1 installers
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $urls = @(
-            'https://download.unity3d.com/download_unity/960ebf59018a/Windows64EditorInstaller/UnitySetup64-5.3.5f1.exe',
-            'https://download.unity3d.com/download_unity/960ebf59018a/TargetSupportInstaller/UnitySetup-Android-Support-for-Editor-5.3.5f1.exe'
-          )
-          foreach ($url in $urls) {
-            Write-Host "PROBE_URL=$url"
-            & curl.exe --location --silent --show-error --output NUL --write-out 'HTTP_STATUS=%{http_code}; CONTENT_TYPE=%{content_type}; BYTES=%{size_download}; FINAL_URL=%{url_effective}' --range 0-0 $url
-            if ($LASTEXITCODE -ne 0) { Write-Host "CURL_EXIT=$LASTEXITCODE" }
+          $editor = 'https://download.unity3d.com/download_unity/960ebf59018a/Windows64EditorInstaller/UnitySetup64-5.3.5f1.exe'
+          $android = 'https://download.unity3d.com/download_unity/960ebf59018a/TargetSupportInstaller/UnitySetup-Android-Support-for-Editor-5.3.5f1.exe'
+          $dir = Join-Path $env:RUNNER_TEMP 'unity535'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $items = @(@{Name='Unity Editor'; Url=$editor; Path=(Join-Path $dir 'UnitySetup64-5.3.5f1.exe')}, @{Name='Android Support'; Url=$android; Path=(Join-Path $dir 'UnitySetup-Android-Support-for-Editor-5.3.5f1.exe')})
+          foreach ($item in $items) {
+            Write-Host "DOWNLOADING=$($item.Name)"
+            & curl.exe --fail --location --retry 3 --retry-delay 3 --output $item.Path $item.Url
+            if ($LASTEXITCODE -ne 0) { throw "Download failed for $($item.Name): curl exit $LASTEXITCODE" }
+            $file = Get-Item $item.Path
+            $hash = (Get-FileHash -Algorithm SHA256 $item.Path).Hash
+            $signature = Get-AuthenticodeSignature $item.Path
+            Write-Host "FILE=$($file.Name); BYTES=$($file.Length); SHA256=$hash; SIGNATURE=$($signature.Status); SIGNER=$($signature.SignerCertificate.Subject)"
+            if ($file.Length -lt 1000000) { throw "Downloaded file is unexpectedly small: $($item.Name)" }
           }
-          Write-Host 'No installer is downloaded in full or installed in this probe.'
+          Write-Host 'Both full installer downloads completed. They have not been installed or activated.'
 
-      - name: Check Windows runner capacity
+      - name: Check remaining runner capacity
         shell: pwsh
         run: |
           Get-PSDrive -PSProvider FileSystem | Format-Table -AutoSize
           Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory
-          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version
 
       - name: Checkout offline project branch
         uses: actions/checkout@v4
@@ -48,4 +53,4 @@ jobs:
           if (!(Test-Path Assets/Editor/Offline/OfflineMainMenuSceneBuilder.cs)) { throw 'Scene builder missing' }
           if (!(Test-Path Assets/Scripts/Offline/OfflineMainMenu.cs)) { throw 'Main menu source missing' }
           Write-Host 'Offline main-menu sources are present.'
-          Write-Host 'This probe does not activate Unity, compile the project, or produce an APK.'
+          Write-Host 'This job downloads and inspects installers only; it does not install Unity, activate a license, compile, or produce an APK.'
