@@ -128,3 +128,23 @@ This is a tuning/profile module only. It is not yet connected to AgentHuman or t
 - `GOAPGoalCoverFire` requires the weapon trigger desire and valid cover state; a bot decision layer must set the original Blackboard desires rather than directly simulating a different weapon system.
 
 Next implementation step: create an offline bot brain that registers the original GOAP action/goal set, provides locally registered AgentHuman targets to perception, and sets original Blackboard desires according to the randomized difficulty profile. This must be tested against the original prefab lifecycle before it is treated as working AI.
+
+
+## Offline lifecycle audit — next blocker (static source inspection)
+
+The current branch has progressed beyond several earlier statements above. In particular, `AgentHuman.UpdateAgent()` now allows registered offline agents to advance the original GOAP planner while retaining the `Player.LocalInstance` multiplayer condition. This is a source-level change only; it has not been compiled or exercised in Unity.
+
+A focused audit of the current `AgentHuman.cs` reveals the following lifecycle constraints:
+
+- `Activate()` is a private message handler. It marks the character alive, initializes desired rotation/fire direction, resets timing, enables the GameObject layer, restores the hat/ragdoll state, enables Blackboard updates, and records `RespawnedTime`. For non-proxy characters it also calls `Player.Register(NetworkView.owner, PlayerComponent)`, which is not a safe offline registration mechanism.
+- `Reset()` calls private `ResetAgent()` and re-enables collisions. `ResetAgent()` stops coroutines, resets GOAP and Blackboard/WorldState state, clears cover/material state, and sets `BlackBoard.DontUpdate = true`. It does not itself revive the character or restore its health/loadout.
+- `Die()` marks the character dead, starts the original `Fadeout()` coroutine, disables weapon trigger desires, queues the original death action, and now records local offline kill/death stats when offline authority is active.
+- `Fadeout()` waits 0.2 seconds and calls `WeaponComponent.GetCurrentWeapon().Drop()`, waits another 1.8 seconds, applies the fade only on a uLink client, then waits 2 seconds. Destruction is performed only when `uLink.Network.isServer` is true. Thus, in an offline session it will not destroy the object through this branch, but it still drops the weapon and runs the death delay. A respawn implementation must deliberately coordinate with this coroutine; simply setting health or `IsAliveInternal` back to true risks a delayed drop/fade or stale death action.
+- The original `Activate()` and `Deactivate()` methods are private and coupled to network player registration. An offline lifecycle controller cannot safely call them directly or assume that toggling GameObject active state recreates the original network prefab lifecycle.
+- `ShowModel()`, material reset, and death fade routines also access the current original weapon and renderer. The original weapon must exist and be initialized before these lifecycle paths run.
+
+Consequently, the next code change should not yet implement a guessed timer-based respawn. First resolve the offline identity and original weapon initialization path, then add a narrowly scoped public offline lifecycle adapter inside/alongside `AgentHuman` that can safely reset the original agent state, health, ragdoll, collisions, and GOAP without invoking `Player.Register` or changing multiplayer behavior. The adapter must also cancel/coordinate death coroutines and verify that the original weapon drop/re-equip lifecycle is valid.
+
+### Remaining verification gate
+
+The current source inspection still does not establish that `ComponentWeaponsProxy` can serve as a complete local weapon action handler. The earlier bot driver queues `AgentActionAttack` and assumes this component will invoke the original weapon fire path; that assumption remains unverified. Likewise, the local stats are not yet connected to the original Deathmatch HUD or score limit. No scene has been wired and no Unity compile, runtime test, or Android build has been performed.
