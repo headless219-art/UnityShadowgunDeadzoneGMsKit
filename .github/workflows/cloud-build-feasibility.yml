@@ -12,20 +12,25 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Check official GameCI image availability
+      - name: Check legacy Unity 5.3.5f1 Linux editor archive
         shell: bash
         run: |
-          set -uo pipefail
-          IMAGE="unityci/editor:5.3.5f1-android-3"
-          echo "Checking Docker image: ${IMAGE}"
-          if docker manifest inspect "${IMAGE}" >/tmp/image-manifest.json 2>/tmp/image-error.txt; then
-            echo "IMAGE_AVAILABLE=true"
-            head -c 1200 /tmp/image-manifest.json
-          else
-            echo "IMAGE_AVAILABLE=false"
-            cat /tmp/image-error.txt
-            echo "A custom legacy image and manually pinned Android SDK/NDK would be required."
-          fi
+          set -euo pipefail
+          URL="https://download.unity3d.com/download_unity/linux/unity-editor-5.3.5f1+20160525_amd64.deb"
+          echo "Probing official Unity download host"
+          curl --location --silent --show-error --output /dev/null \
+            --write-out 'HTTP_STATUS=%{http_code}\nFINAL_URL=%{url_effective}\nCONTENT_TYPE=%{content_type}\nDOWNLOAD_BYTES=%{size_download}\n' \
+            --range 0-0 "$URL" || true
+          echo "Expected SHA1 from historical Unity-version metadata: db9c7253d12393543099894a9d2ea523ff7a3b60"
+          echo "No editor package is downloaded in this probe."
+
+      - name: Check runner capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          free -h
+          echo "Runner storage and memory snapshot complete."
 
       - name: Checkout offline project branch
         uses: actions/checkout@v4
@@ -33,7 +38,7 @@ jobs:
           ref: ${{ inputs.source_ref }}
           lfs: true
 
-      - name: Print exact Unity version and build inputs
+      - name: Verify legacy project inputs
         shell: bash
         run: |
           set -euo pipefail
