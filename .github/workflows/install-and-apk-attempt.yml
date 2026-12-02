@@ -17,7 +17,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          New-Item -ItemType Directory -Force -Path 'D:\\Unity535' | Out-Null
+          New-Item -ItemType Directory -Force -Path 'D:\Unity535' | Out-Null
           Get-PSDrive -PSProvider FileSystem | Format-Table -AutoSize
 
       - name: Download verified Unity installers
@@ -43,12 +43,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $installer = Join-Path $env:RUNNER_TEMP 'unity535/UnitySetup64-5.3.5f1.exe'
-          $p = Start-Process -FilePath $installer -ArgumentList @('/S','/D=D:\\Unity535') -Wait -PassThru
+          $p = Start-Process -FilePath $installer -ArgumentList @('/S','/D=D:\Unity535') -Wait -PassThru
           Write-Host "EDITOR_INSTALL_EXIT=$($p.ExitCode)"
           if ($p.ExitCode -ne 0) { throw "Unity Editor installer failed: $($p.ExitCode)" }
-          $exe = 'D:\\Unity535/Editor/Unity.exe'
+          $exe = 'D:\Unity535/Editor/Unity.exe'
           if (!(Test-Path $exe)) {
-            $found = Get-ChildItem 'D:\\Unity535' -Filter Unity.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            $found = Get-ChildItem 'D:\Unity535' -Filter Unity.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($found) { $exe = $found.FullName }
           }
           if (!(Test-Path $exe)) { throw 'Unity.exe was not found after installation' }
@@ -60,10 +60,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $installer = Join-Path $env:RUNNER_TEMP 'unity535/UnitySetup-Android-Support-for-Editor-5.3.5f1.exe'
-          $p = Start-Process -FilePath $installer -ArgumentList @('/S','/D=D:\\Unity535') -Wait -PassThru
+          $p = Start-Process -FilePath $installer -ArgumentList @('/S','/D=D:\Unity535') -Wait -PassThru
           Write-Host "ANDROID_INSTALL_EXIT=$($p.ExitCode)"
           if ($p.ExitCode -ne 0) { throw "Android Support installer failed: $($p.ExitCode)" }
-          Get-ChildItem 'D:\\Unity535' -Directory | Select-Object -ExpandProperty Name
+          Get-ChildItem 'D:\Unity535' -Directory | Select-Object -ExpandProperty Name
           Get-PSDrive -PSProvider FileSystem | Format-Table -AutoSize
 
       - name: Checkout offline project
@@ -77,11 +77,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           Write-Host "UNITY_EXE=$env:UNITY_EXE"
-          & $env:UNITY_EXE -batchmode -nographics -quit -logFile 'D:\\unity-license-check.log'
+          & $env:UNITY_EXE -batchmode -nographics -quit -logFile 'D:\unity-license-check.log'
           $exit = $LASTEXITCODE
           Write-Host "UNITY_BATCHMODE_EXIT=$exit"
-          if (Test-Path 'D:\\unity-license-check.log') { Get-Content 'D:\\unity-license-check.log' -Tail 100 }
-          $android = Get-ChildItem 'D:\\Unity535' -Recurse -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'AndroidPlayer|Android' } | Select-Object -First 20 -ExpandProperty FullName
+          if (Test-Path 'D:\unity-license-check.log') { Get-Content 'D:\unity-license-check.log' -Tail 100 }
+          $android = Get-ChildItem 'D:\Unity535' -Recurse -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'AndroidPlayer|Android' } | Select-Object -First 20 -ExpandProperty FullName
           Write-Host 'ANDROID_MODULE_PATHS:'
           $android
           Write-Host 'This workflow is an installation and activation diagnostic. It will not export an APK until Unity is confirmed licensed and the Android module is present.'
