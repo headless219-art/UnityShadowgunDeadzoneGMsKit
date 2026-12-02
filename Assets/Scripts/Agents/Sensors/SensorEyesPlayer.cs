@@ -111,7 +111,7 @@ public class SensorEyesPlayer : SensorBase
 			float bestD = 3.5f*3.5f;
 			float bestA = 30.0f;
 
-			FromPosition = CenterTransform.position;
+			FromPosition = CenterTransform != null ? CenterTransform.position : Owner.Position;
 			FromDirection.y = 0;
 			FromDirection.Normalize();
 
