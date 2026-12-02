@@ -1370,7 +1370,7 @@ public class AgentHuman : Agent, IHitZoneOwner
 
 	public void Injure(AgentHuman humanAttacker, float inDamage, Vector3 pos, Vector3 impuls, E_BodyPart bodyPart)
 	{
-		if (IsServer)
+		if (IsServer || OfflineMatchAuthority.IsAuthorityFor(this))
 		{
 			if (IsSpawnedRecently)
 			{
