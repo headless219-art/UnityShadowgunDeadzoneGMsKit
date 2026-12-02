@@ -184,6 +184,7 @@ public class OfflineBotBrain : MonoBehaviour
             Random.Range(-error, error));
 
         direction = Quaternion.Euler(randomOffset) * direction.normalized;
+        Owner.BlackBoard.FireDir = direction.normalized;
         Owner.BlackBoard.Desires.FireDirection = direction.normalized;
         Owner.BlackBoard.Desires.FireTargetPlace = origin + direction.normalized * 1000.0f;
     }
