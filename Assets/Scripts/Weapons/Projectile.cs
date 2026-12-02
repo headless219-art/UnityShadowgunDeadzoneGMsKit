@@ -160,9 +160,9 @@ public class Projectile : MonoBehaviour
 		//The ObjectLayerMask static members must not be called from a static ctor as it was before
 		//because it causes a weird exception in Unity 4.5 version:
 		//ArgumentException: NameToLayer can only be called from the main thread
-		if (uLink.Network.isServer)
+		if (uLink.Network.isServer || OfflineMatchAuthority.IsActive)
 		{
-			// human-agent : hit into character-controller --> sampling dominant anim --> hit-detection with rag-doll ( done in 'AgentHuman.OnProjectileHit' )
+			// Server and explicit offline authority use character-controller hit zones.
 			RayCastMask = ~(ObjectLayerMask.IgnoreRayCast | ObjectLayerMask.Ragdoll | ObjectLayerMask.Hat);
 		}
 		else
