@@ -1,0 +1,87 @@
+name: Legacy Unity Android install and APK attempt
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch containing the offline menu project
+        required: true
+        default: offline-cloud-alpha
+
+jobs:
+  install_and_build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Prepare large D drive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path 'D:\\Unity535' | Out-Null
+          Get-PSDrive -PSProvider FileSystem | Format-Table -AutoSize
+
+      - name: Download verified Unity installers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'unity535'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $items = @(
+            @{Name='Editor'; Url='https://download.unity3d.com/download_unity/960ebf59018a/Windows64EditorInstaller/UnitySetup64-5.3.5f1.exe'; Path=(Join-Path $dir 'UnitySetup64-5.3.5f1.exe')},
+            @{Name='Android'; Url='https://download.unity3d.com/download_unity/960ebf59018a/TargetSupportInstaller/UnitySetup-Android-Support-for-Editor-5.3.5f1.exe'; Path=(Join-Path $dir 'UnitySetup-Android-Support-for-Editor-5.3.5f1.exe')}
+          )
+          foreach ($item in $items) {
+            & curl.exe --fail --location --retry 3 --retry-delay 3 --output $item.Path $item.Url
+            if ($LASTEXITCODE -ne 0) { throw "Download failed: $($item.Name)" }
+            $sig = Get-AuthenticodeSignature $item.Path
+            if ($sig.Status -ne 'Valid') { throw "Invalid Authenticode signature: $($item.Name)" }
+            Write-Host "$($item.Name) bytes=$((Get-Item $item.Path).Length) signature=$($sig.Status)"
+          }
+
+      - name: Install Unity Editor silently
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'unity535/UnitySetup64-5.3.5f1.exe'
+          $p = Start-Process -FilePath $installer -ArgumentList @('/S','/D=D:\\Unity535') -Wait -PassThru
+          Write-Host "EDITOR_INSTALL_EXIT=$($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "Unity Editor installer failed: $($p.ExitCode)" }
+          $exe = 'D:\\Unity535/Editor/Unity.exe'
+          if (!(Test-Path $exe)) {
+            $found = Get-ChildItem 'D:\\Unity535' -Filter Unity.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $exe = $found.FullName }
+          }
+          if (!(Test-Path $exe)) { throw 'Unity.exe was not found after installation' }
+          "UNITY_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "UNITY_EXE=$exe"
+
+      - name: Install Android Build Support
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'unity535/UnitySetup-Android-Support-for-Editor-5.3.5f1.exe'
+          $p = Start-Process -FilePath $installer -ArgumentList @('/S','/D=D:\\Unity535') -Wait -PassThru
+          Write-Host "ANDROID_INSTALL_EXIT=$($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "Android Support installer failed: $($p.ExitCode)" }
+          Get-ChildItem 'D:\\Unity535' -Directory | Select-Object -ExpandProperty Name
+          Get-PSDrive -PSProvider FileSystem | Format-Table -AutoSize
+
+      - name: Checkout offline project
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          lfs: true
+
+      - name: Check Unity activation and Android module
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Write-Host "UNITY_EXE=$env:UNITY_EXE"
+          & $env:UNITY_EXE -batchmode -nographics -quit -logFile 'D:\\unity-license-check.log'
+          $exit = $LASTEXITCODE
+          Write-Host "UNITY_BATCHMODE_EXIT=$exit"
+          if (Test-Path 'D:\\unity-license-check.log') { Get-Content 'D:\\unity-license-check.log' -Tail 100 }
+          $android = Get-ChildItem 'D:\\Unity535' -Recurse -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'AndroidPlayer|Android' } | Select-Object -First 20 -ExpandProperty FullName
+          Write-Host 'ANDROID_MODULE_PATHS:'
+          $android
+          Write-Host 'This workflow is an installation and activation diagnostic. It will not export an APK until Unity is confirmed licensed and the Android module is present.'
