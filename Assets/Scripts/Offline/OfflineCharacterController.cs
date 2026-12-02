@@ -5,6 +5,7 @@
 // or disabled in a Unity Editor validation pass.
 //
 using UnityEngine;
+using System.Collections.Generic;
 
 public class OfflineCharacterController : MonoBehaviour
 {
