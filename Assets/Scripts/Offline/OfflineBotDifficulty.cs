@@ -36,12 +36,12 @@ public class OfflineBotDifficulty : MonoBehaviour
     public bool RandomizeOnAwake = true;
     public SkillLevel Level = SkillLevel.Amateur;
 
-    [Range(0, 100)] public int AmateurWeight = 40;
-    [Range(0, 100)] public int IntermediateWeight = 25;
-    [Range(0, 100)] public int AdvancedWeight = 20;
-    [Range(0, 100)] public int ProWeight = 9;
-    [Range(0, 100)] public int EliteWeight = 5;
-    [Range(0, 100)] public int NightmareWeight = 1;
+    [Range(0f, 100f)] public float AmateurWeight = 40f;
+    [Range(0f, 100f)] public float IntermediateWeight = 25f;
+    [Range(0f, 100f)] public float AdvancedWeight = 20f;
+    [Range(0f, 100f)] public float ProWeight = 9.5f;
+    [Range(0f, 100f)] public float EliteWeight = 5f;
+    [Range(0f, 100f)] public float NightmareWeight = 0.5f;
 
     [Header("Runtime profile (read-only at runtime)")]
     [SerializeField] private Profile Current = new Profile();
@@ -59,14 +59,14 @@ public class OfflineBotDifficulty : MonoBehaviour
 
     public void RandomizeLevel()
     {
-        int total = AmateurWeight + IntermediateWeight + AdvancedWeight + ProWeight + EliteWeight + NightmareWeight;
+        float total = AmateurWeight + IntermediateWeight + AdvancedWeight + ProWeight + EliteWeight + NightmareWeight;
         if (total <= 0)
         {
             Level = SkillLevel.Amateur;
             return;
         }
 
-        int roll = Random.Range(0, total);
+        float roll = Random.Range(0f, total);
         if (roll < AmateurWeight)
             Level = SkillLevel.Amateur;
         else if ((roll -= AmateurWeight) < IntermediateWeight)
