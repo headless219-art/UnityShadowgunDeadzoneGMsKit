@@ -44,10 +44,11 @@ public class SensorEyesPlayer : SensorBase
 		Vector3 FromPosition;
 
 		// new version of melee target (testing)
-		if (null != GameCamera.Instance)
 		{
-			FromDirection = GameCamera.Instance.CameraForward;
-			FromPosition = CenterTransform.position;
+			// Offline bots have no local GameCamera. Use the character's own facing
+			// direction while preserving the original camera-based player behavior.
+			FromDirection = GameCamera.Instance != null ? GameCamera.Instance.CameraForward : Owner.Transform.forward;
+			FromPosition = CenterTransform != null ? CenterTransform.position : Owner.Position;
 
 			RaycastHit[] hits = Physics.RaycastAll(FromPosition, FromDirection, 3.0f);
 			//Debug.DrawLine(FromPosition, FromPosition + FromDirection*3.5f, Color.red, 1);
@@ -119,9 +120,18 @@ public class SensorEyesPlayer : SensorBase
 			int rayCastMask = ~(ObjectLayerMask.IgnoreRayCast | ObjectLayerMask.Ragdoll | ObjectLayerMask.Hat);
 			RaycastHit rayCastHit = new RaycastHit();
 
-			foreach (KeyValuePair<uLink.NetworkPlayer, ComponentPlayer> pair in Player.Players)
+			List<AgentHuman> candidates = new List<AgentHuman>();
+			OfflineAgentRegistry.CopyAgents(candidates);
+
+			// Keep the original network player list as the multiplayer fallback.
+			if (candidates.Count == 0)
 			{
-				AgentHuman agent = pair.Value.Owner;
+				foreach (KeyValuePair<uLink.NetworkPlayer, ComponentPlayer> pair in Player.Players)
+					candidates.Add(pair.Value.Owner);
+			}
+
+			foreach (AgentHuman agent in candidates)
+			{
 
 				if (agent.IsAlive == false || agent.IsInCover || agent.IsLeavingToCover || agent.IsEnteringToCover || agent.IsInKnockdown ||
 					Owner.IsFriend(agent))
