@@ -32,6 +32,7 @@ public class OfflineMatchConfig
     public int[] TierWeights = new int[] { 200, 300, 400, 50, 25, 25 };
     public int MatchRandomSeed = 0;
     public int SchemaVersion = 1;
+    [NonSerialized] private bool RandomPresetResolved = false;
 
     public int GetEffectiveBotCount(int mapCapacity, int deviceValidatedLimit)
     {
@@ -106,7 +107,12 @@ public class OfflineMatchConfig
             case BotDifficultyMode.RandomMix:
                 return PickRandomTier(random);
             case BotDifficultyMode.RandomPreset:
-                return FixedPresetTier = PickRandomTier(random);
+                if (!RandomPresetResolved)
+                {
+                    FixedPresetTier = PickRandomTier(random);
+                    RandomPresetResolved = true;
+                }
+                return FixedPresetTier;
             case BotDifficultyMode.FixedPreset:
                 return FixedPresetTier;
             default:
