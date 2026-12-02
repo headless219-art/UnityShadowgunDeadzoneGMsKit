@@ -63,4 +63,22 @@ jobs:
           grep -q "SaveLocal" "$OFFLINE_CONFIG"
           grep -q "LoadLocal" "$OFFLINE_CONFIG"
           echo "Static offline config checks passed."
-          echo "Preflight passed. This job checks source presence and key invariants only; it does NOT compile C# or build an APK."
+          echo "Static offline config checks passed."
+
+      - name: Compile and run isolated C# regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y mono-mcs
+          mkdir -p /tmp/offline-config-tests
+          mcs -warnaserror -out:/tmp/offline-config-tests/OfflineMatchConfigTests.exe \
+            Tests/Offline/UnityEngineStubs.cs \
+            Assets/Scripts/Offline/OfflineMatchConfig.cs \
+            Tests/Offline/OfflineMatchConfigTests.cs
+          mono /tmp/offline-config-tests/OfflineMatchConfigTests.exe
+
+      - name: Report test scope
+        run: |
+          echo "C# compilation and isolated logic tests passed against minimal UnityEngine stubs."
+          echo "This does NOT replace compilation in Unity 5.3.5f1, scene validation, gameplay runtime tests, or Android APK/device testing."
