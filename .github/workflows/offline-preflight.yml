@@ -11,6 +11,8 @@ on:
       - 'Assets/Scripts/Agents/ComponentWeapons/**'
       - 'Assets/Scripts/Networking/ComponentNetworkAction.cs'
       - 'Assets/Scripts/Offline/OfflineMatchConfig.cs'
+      - 'Assets/Scripts/Offline/OfflineMainMenu.cs'
+      - 'Assets/Editor/Offline/OfflineMainMenuSceneBuilder.cs'
       - '.github/workflows/offline-preflight.yml'
 
 jobs:
@@ -63,6 +65,17 @@ jobs:
           grep -q "SaveLocal" "$OFFLINE_CONFIG"
           grep -q "LoadLocal" "$OFFLINE_CONFIG"
           echo "Static offline config checks passed."
+
+          MENU_SOURCE="Assets/Scripts/Offline/OfflineMainMenu.cs"
+          SCENE_BUILDER="Assets/Editor/Offline/OfflineMainMenuSceneBuilder.cs"
+          test -f "$MENU_SOURCE"
+          test -f "$SCENE_BUILDER"
+          grep -q "OFFLINE DEATHMATCH" "$MENU_SOURCE"
+          grep -q "SETTINGS" "$MENU_SOURCE"
+          grep -q "Application.Quit" "$MENU_SOURCE"
+          grep -q "NewSceneSetup.EmptyScene" "$SCENE_BUILDER"
+          grep -q "OfflineMainMenu" "$SCENE_BUILDER"
+          echo "Offline main menu source checks passed."
           echo "Static offline config checks passed."
 
       - name: Compile and run isolated C# regression tests
