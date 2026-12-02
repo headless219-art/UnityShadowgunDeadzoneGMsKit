@@ -886,7 +886,9 @@ public class AgentHuman : Agent, IHitZoneOwner
 		//update blackboard
 		BlackBoard.Update();
 
-		if (PlayerComponent == Player.LocalInstance)
+		// Offline registered agents run the same GOAP planner locally.
+		// The multiplayer local-player condition remains unchanged.
+		if (PlayerComponent == Player.LocalInstance || OfflineAgentRegistry.IsRegistered(this))
 		{
 			if (BlackBoard.BusyAction == false)
 			{
