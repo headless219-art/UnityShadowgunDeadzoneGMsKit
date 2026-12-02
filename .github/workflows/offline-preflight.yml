@@ -1,0 +1,52 @@
+name: Offline project preflight
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - offline-cloud-alpha
+    paths:
+      - 'ProjectSettings/ProjectVersion.txt'
+      - 'Assets/Scripts/Agents/AgentActions/AgentActionAttack.cs'
+      - 'Assets/Scripts/Agents/ComponentWeapons/**'
+      - 'Assets/Scripts/Networking/ComponentNetworkAction.cs'
+      - '.github/workflows/offline-preflight.yml'
+
+jobs:
+  inspect-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Verify legacy Unity project inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f ProjectSettings/ProjectVersion.txt
+          test -f Assets/Scripts/Agents/AgentActions/AgentActionAttack.cs
+          test -f Assets/Scripts/Agents/ComponentWeapons/ComponentWeaponsServer.cs
+          test -f Assets/Scripts/Networking/ComponentNetworkAction.cs
+
+          UNITY_VERSION="$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)"
+          echo "Detected Unity editor: ${UNITY_VERSION}"
+          test -n "${UNITY_VERSION}"
+
+          echo "AgentActionAttack fields:"
+          grep -nE 'AttackDir|FromPos|AgentActionFactory.E_Type.Attack' Assets/Scripts/Agents/AgentActions/AgentActionAttack.cs
+
+          echo "Weapon server local firing path:"
+          grep -nE 'HandleAction|weapon.Fire\(a.FromPos, a.AttackDir\)' Assets/Scripts/Agents/ComponentWeapons/ComponentWeaponsServer.cs
+
+          echo "Network attack routing:"
+          grep -nE 'AttackS|AttackC|RPC' Assets/Scripts/Networking/ComponentNetworkAction.cs | head -n 20
+
+          case "${UNITY_VERSION}" in
+            5.*|2017.*|2018.*|2019.1.*|2019.2.*)
+              echo "::warning::This legacy Unity version needs a custom Android build image/toolchain. Standard GameCI Android images are not sufficient."
+              ;;
+          esac
+
+          echo "Preflight passed. This job checks source presence and architecture only; it does NOT compile an APK."
