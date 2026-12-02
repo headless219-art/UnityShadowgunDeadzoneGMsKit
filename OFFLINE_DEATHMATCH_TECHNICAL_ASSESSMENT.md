@@ -99,3 +99,23 @@ The first generic `OfflineCharacterController` was an exploratory standalone pro
 9. Validate compile, prefab lifecycle, animations, weapon behavior, bot behavior, and match loop in Unity before Android packaging.
 
 No original gameplay class should be broadly rewritten until the above dependency map is complete. Each patch should be narrow, separately committed, and validated before the next.
+
+
+## Random Deathmatch bot skill profiles — first module
+
+Added `Assets/Scripts/Offline/OfflineBotDifficulty.cs`. Each bot can be assigned a random skill level using weighted selection. Default roster weights are Amateur 40%, Intermediate 30%, Advanced 20%, Pro 10%; these are configurable in the Inspector.
+
+The profile exposes tuning values for reaction delay, aim error, awareness range, burst length, aggression, cover preference, dodge preference, and tactical decision interval. The intent is to vary decision quality and consistency—not health, weapon damage, or other unfair combat statistics.
+
+This is a tuning/profile module only. It is not yet connected to AgentHuman or the GOAP action loop, and therefore does not yet make a spawned character behave as a functioning bot.
+
+## Original AI integration findings
+
+- The original GOAP framework has usable goals/actions for movement, cover entry/exit/movement, cover fire, reload, roll, melee, gadgets, and interaction.
+- `ComponentPlayerMPOwner.Start()` registers many of these original actions and goals, then calls `AgentHuman.InitializeGOAP()`. Its activation and input handling also call Client/GameCamera/HUD paths, so it cannot simply be reused as-is for an offline NPC.
+- `AgentHuman.UpdateAgent()` currently advances GOAP only when `PlayerComponent == Player.LocalInstance`. An offline bot needs a narrow, explicit eligibility path to run the same GOAP planner.
+- `SensorEyesPlayer` iterates `Player.Players`, a dictionary keyed by `uLink.NetworkPlayer`, and depends on GameCamera for some target checks. The offline bot needs a local AgentHuman registry/target query to feed equivalent observations into existing behavior.
+- `SensorCoverPlayer` obtains cover through `Mission.Instance.GameZone`, so the original map/cover graph must be active and initialized for cover behavior.
+- `GOAPGoalCoverFire` requires the weapon trigger desire and valid cover state; a bot decision layer must set the original Blackboard desires rather than directly simulating a different weapon system.
+
+Next implementation step: create an offline bot brain that registers the original GOAP action/goal set, provides locally registered AgentHuman targets to perception, and sets original Blackboard desires according to the randomized difficulty profile. This must be tested against the original prefab lifecycle before it is treated as working AI.
