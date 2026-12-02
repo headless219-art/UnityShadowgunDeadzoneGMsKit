@@ -64,7 +64,16 @@ public class OfflineBotWeaponDriver : MonoBehaviour
                 if (attack == null)
                     return;
 
-                attack.AttackDir = Owner.BlackBoard.Desires.FireDirection;
+                // Match the original ComponentWeaponsOwner fallback path:
+                // non-MPOwner characters fire along BlackBoard.FireDir.
+                Vector3 fireDirection = Owner.BlackBoard.FireDir;
+                if (fireDirection.sqrMagnitude < 0.0001f)
+                    fireDirection = Owner.BlackBoard.Desires.FireDirection;
+
+                if (fireDirection.sqrMagnitude < 0.0001f)
+                    return;
+
+                attack.AttackDir = fireDirection.normalized;
                 attack.FromPos = weapon.ShotPos;
                 Owner.BlackBoard.ActionAdd(attack);
 
