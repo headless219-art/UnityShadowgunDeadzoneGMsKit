@@ -60,10 +60,6 @@ public class OfflineBotWeaponDriver : MonoBehaviour
         {
             if (weapon.ClipAmmo > 0 && weapon.PreparedForFire)
             {
-                AgentActionAttack attack = AgentActionFactory.Create(AgentActionFactory.E_Type.Attack) as AgentActionAttack;
-                if (attack == null)
-                    return;
-
                 // Match the original ComponentWeaponsOwner fallback path:
                 // non-MPOwner characters fire along BlackBoard.FireDir.
                 Vector3 fireDirection = Owner.BlackBoard.FireDir;
@@ -71,6 +67,10 @@ public class OfflineBotWeaponDriver : MonoBehaviour
                     fireDirection = Owner.BlackBoard.Desires.FireDirection;
 
                 if (fireDirection.sqrMagnitude < 0.0001f)
+                    return;
+
+                AgentActionAttack attack = AgentActionFactory.Create(AgentActionFactory.E_Type.Attack) as AgentActionAttack;
+                if (attack == null)
                     return;
 
                 attack.AttackDir = fireDirection.normalized;
