@@ -1362,7 +1362,7 @@ public class AgentHuman : Agent, IHitZoneOwner
 		BlackBoard.ActionAdd(a);
 
 		//apply some damage to a knocked-down player
-		if (uLink.Network.isServer)
+		if (uLink.Network.isServer || OfflineMatchAuthority.IsAuthorityFor(this))
 		{
 			TakeDamage(humanAttacker, 20, ChestPosition, Forward, E_WeaponID.None, E_ItemID.None, E_BodyPart.Body);
 		}
@@ -1429,7 +1429,7 @@ public class AgentHuman : Agent, IHitZoneOwner
 
 //		Debug.Log ("Die(), name=" + name + ", damage=" + inDamage + ", bodyPart=" + bodyPart);
 
-		if (uLink.Network.isClient)
+		if (uLink.Network.isClient || OfflineMatchAuthority.IsAuthorityFor(this))
 		{
 			SoundPlay(DeathSound);
 		}
