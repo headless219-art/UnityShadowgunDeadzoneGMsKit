@@ -34,6 +34,16 @@ public class OfflineBotWeaponDriver : MonoBehaviour
             return;
         }
 
+        if (weapon.ClipAmmo <= 0)
+        {
+            weapon.PrepareForFire(false);
+            Owner.BlackBoard.Desires.WeaponTriggerOn = false;
+            Owner.BlackBoard.Desires.WeaponTriggerUp = false;
+            Owner.BlackBoard.Desires.WeaponTriggerUpDisabled = true;
+            Owner.WorldState.SetWSProperty(E_PropKey.WeaponLoaded, false);
+            return;
+        }
+
         bool triggerOn = Owner.BlackBoard.Desires.WeaponTriggerOn;
         bool triggerUp = Owner.BlackBoard.Desires.WeaponTriggerUp;
 
