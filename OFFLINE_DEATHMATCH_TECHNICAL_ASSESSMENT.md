@@ -155,3 +155,15 @@ The current source inspection still does not establish that `ComponentWeaponsPro
 A source review of `OfflineBotBrain.HasLineOfSight()` found that the raycast hit test used `hit.transform.GetComponent<AgentHuman>()`. Original character hit zones are child colliders, so the hit transform may not be the root object carrying `AgentHuman`. That could incorrectly reject a valid visible target. The lookup now uses `GetComponentInParent<AgentHuman>()` so a hit on a child hit-zone can resolve to its owning character. This is a narrowly scoped perception fix; it still requires Unity 5.3.5f1 compilation and in-scene testing.
 
 The weapon bridge remains an unresolved verification item. `OfflineBotWeaponDriver` queues `AgentActionAttack` and is currently declared to require `ComponentWeaponsProxy`, but the source file for that component has not yet been located and inspected in the checked-out project tree. Do not treat original weapon firing as confirmed until its action handler is verified. In particular, the driver must not be considered validated merely because it creates an `AgentActionAttack`.
+
+
+## Offline AI capability audit — profile fields versus active behavior
+
+A further static review of the current offline bot scripts separates implemented behavior from profile data that is only prepared for later use:
+
+- Active in OfflineBotBrain: nearest registered enemy selection, line-of-sight raycast, target reacquisition reaction delay, aim error, awareness range, burst-length counter, aggression-scaled preferred distance, and Blackboard movement/aim/fire desires.
+- Defined but not yet consumed by the brain: CoverPreference and DodgePreference. The profile helper methods ShouldUseCover() and ShouldDodge() exist, but there are no calls to them in the current brain. Therefore Advanced/Pro/Elite/Nightmare are not yet demonstrably using cover or dodge more intelligently than lower tiers.
+- OfflineBotGOAPSetup registers original cover/movement/reload/melee actions and goals, but registration alone does not prove that the bot planner will select or execute them correctly in an offline scene. The cover sensor still depends on the original active Mission.Instance.GameZone and map cover data.
+- The current brain directly writes movement desires toward its target. It is not yet a tactical planner that chooses flanks, retreats, suppressive fire, or cover routes. The high-tier probability weights describe profile selection, not a verified win-rate or 5–0.5% performance guarantee.
+
+No code change is made from this audit because the missing behavior depends on original GOAP, map, and character lifecycle details that have not yet been verified. Next, inspect the original weapon action handler and persistent player/loadout initialization before changing firing, respawn, or match setup. All findings remain static-source observations pending Unity 5.3.5f1 compilation and runtime testing.
