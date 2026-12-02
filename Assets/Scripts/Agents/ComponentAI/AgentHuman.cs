@@ -1191,7 +1191,7 @@ public class AgentHuman : Agent, IHitZoneOwner
 
 		projectile.spawnHitEffects = false;
 
-		if (uLink.Network.isServer == false)
+		if (uLink.Network.isServer == false && OfflineMatchAuthority.IsAuthorityFor(this) == false)
 			return;
 
 		float damage = projectile.Damage;
@@ -1243,7 +1243,7 @@ public class AgentHuman : Agent, IHitZoneOwner
 			return;
 		}
 
-		if (uLink.Network.isServer == false)
+		if (uLink.Network.isServer == false && OfflineMatchAuthority.IsAuthorityFor(this) == false)
 			return;
 
 		if (BlackBoard.Invulnerable)
@@ -1276,8 +1276,10 @@ public class AgentHuman : Agent, IHitZoneOwner
 	{
 		// Only server players should take damage or die as a consequence of damage. Client players die from server messages.
 
-		if (uLink.Network.isServer)
+		if (uLink.Network.isServer || OfflineMatchAuthority.IsAuthorityFor(this))
 		{
+			bool offlineAuthority = OfflineMatchAuthority.IsAuthorityFor(this);
+
 			if (false == ignoreSpawnedRecentlyFlag)
 			{
 				if (IsSpawnedRecently)
@@ -1290,7 +1292,7 @@ public class AgentHuman : Agent, IHitZoneOwner
 
 			if (null != inAttacker)
 			{
-				if (inAttacker != this)
+				if (inAttacker != this && !offlineAuthority)
 					UpdateDamageData(inAttacker.NetworkView.owner, inDamage);
 			}
 			else
@@ -1329,8 +1331,10 @@ public class AgentHuman : Agent, IHitZoneOwner
 
 			BlackBoard.LastInjuryTime = Time.timeSinceLevelLoad;
 
-			if (inAttacker)
+			if (inAttacker && !offlineAuthority)
 				inAttacker.NetworkView.UnreliableRPC("TargetHit", uLink.RPCMode.Owner);
+			else if (inAttacker && offlineAuthority)
+				inAttacker.LastHitTime = Time.timeSinceLevelLoad;
 		}
 	}
 
@@ -1430,16 +1434,12 @@ public class AgentHuman : Agent, IHitZoneOwner
 			SoundPlay(DeathSound);
 		}
 
-		if ((humanAttacker != null) && (humanAttacker != this)) // valid attacker and it's not suicide
+		if (!OfflineMatchAuthority.IsAuthorityFor(this) &&
+			(humanAttacker != null) && (humanAttacker != this)) // network profile stats only
 		{
-			//	PlayerPersistantInfo  ppiPlayer = PPIManager.Instance.GetLocalPlayerPPI();
 			PlayerPersistantInfo ppiKiller = PPIManager.Instance.GetPPI(humanAttacker.NetworkView.owner);
 			PlayerPersistantInfo ppiVictim = PPIManager.Instance.GetPPI(this.NetworkView.owner);
-
-			//	if ((ppiPlayer.Player == ppiKiller.Player) || (ppiPlayer.Player == ppiVictim.Player)) // local player is either killer or victim
-			{
-				PPILocalStats.RecordKill(ppiKiller, ppiVictim);
-			}
+			PPILocalStats.RecordKill(ppiKiller, ppiVictim);
 		}
 
 		if (CommandIcon != null)
