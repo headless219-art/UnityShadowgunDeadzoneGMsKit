@@ -12,7 +12,6 @@ using System.Collections.Generic;
 public class OfflineBotBrain : MonoBehaviour
 {
     public float PreferredCombatDistance = 9.0f;
-    public float StopMovingDistance = 6.0f;
     public float MaximumFireDistance = 38.0f;
     public float AimTurnSpeed = 360.0f;
 
@@ -24,7 +23,6 @@ public class OfflineBotBrain : MonoBehaviour
     float ReactionReadyTime;
     float NextBurstTime;
     int BurstShotsRemaining;
-    int ShotsFiredInBurst;
     bool TargetVisible;
 
     void Awake()
@@ -69,7 +67,6 @@ public class OfflineBotBrain : MonoBehaviour
             Target = newTarget;
             ReactionReadyTime = Time.time + Difficulty.GetRandomReactionDelay();
             BurstShotsRemaining = 0;
-            ShotsFiredInBurst = 0;
         }
 
         if (Target == null)
@@ -118,7 +115,7 @@ public class OfflineBotBrain : MonoBehaviour
         }
 
         UpdateAim(profile, Target);
-        StartOrContinueBurst(profile);
+        StartOrContinueBurst();
     }
 
     AgentHuman FindTarget(float range)
@@ -176,7 +173,7 @@ public class OfflineBotBrain : MonoBehaviour
 
     void UpdateAim(OfflineBotDifficulty.Profile profile, AgentHuman candidate)
     {
-        WeaponBase weapon = Owner.WeaponComponent.GetCurrentWeapon();
+        WeaponBase weapon = Owner.WeaponComponent != null ? Owner.WeaponComponent.GetCurrentWeapon() : null;
         Vector3 origin = weapon != null ? weapon.ShotPos : Owner.Position + Vector3.up;
         Vector3 direction = candidate.ChestPosition - origin;
 
@@ -191,7 +188,7 @@ public class OfflineBotBrain : MonoBehaviour
         Owner.BlackBoard.Desires.FireTargetPlace = origin + direction.normalized * 1000.0f;
     }
 
-    void StartOrContinueBurst(OfflineBotDifficulty.Profile profile)
+    void StartOrContinueBurst()
     {
         if (Time.time < NextBurstTime)
         {
@@ -202,7 +199,6 @@ public class OfflineBotBrain : MonoBehaviour
         if (BurstShotsRemaining <= 0)
         {
             BurstShotsRemaining = Difficulty.GetRandomBurstLength();
-            ShotsFiredInBurst = 0;
         }
 
         Owner.BlackBoard.Desires.WeaponTriggerOn = true;
@@ -217,7 +213,6 @@ public class OfflineBotBrain : MonoBehaviour
         if (BurstShotsRemaining > 0)
             BurstShotsRemaining--;
 
-        ShotsFiredInBurst++;
 
         if (BurstShotsRemaining <= 0)
         {
