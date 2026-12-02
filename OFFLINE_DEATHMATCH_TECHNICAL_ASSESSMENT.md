@@ -167,3 +167,33 @@ A further static review of the current offline bot scripts separates implemented
 - The current brain directly writes movement desires toward its target. It is not yet a tactical planner that chooses flanks, retreats, suppressive fire, or cover routes. The high-tier probability weights describe profile selection, not a verified win-rate or 5–0.5% performance guarantee.
 
 No code change is made from this audit because the missing behavior depends on original GOAP, map, and character lifecycle details that have not yet been verified. Next, inspect the original weapon action handler and persistent player/loadout initialization before changing firing, respawn, or match setup. All findings remain static-source observations pending Unity 5.3.5f1 compilation and runtime testing.
+
+
+## AgentActionAttack bridge — source handler verified and offline cooldown corrected
+
+The exact original source files have now been located in the feature branch:
+
+- Assets/Scripts/Agents/AgentActions/AgentActionAttack.cs
+- Assets/Scripts/Agents/ComponentWeapons/ComponentWeaponsProxy.cs
+- Assets/Scripts/Agents/ComponentWeapons/ComponentWeaponsOwner.cs
+- Assets/Scripts/Agents/ComponentWeapons/ComponentWeapons.cs
+- Assets/Scripts/Weapons/WeaponBase.cs
+- Assets/Scripts/Networking/ComponentNetworkAction.cs
+
+Static source trace confirms the original local dispatch path:
+
+1. OfflineBotWeaponDriver creates the original AgentActionAttack and calls BlackBoard.ActionAdd.
+2. BlackBoard.ActionAdd adds the action and synchronously invokes ActionHandler.
+3. ComponentWeaponsProxy subscribes HandleAction to that event in Awake.
+4. For AgentActionAttack, ComponentWeaponsProxy reads Weapons[CurrentWeapon] and calls WeaponBase.Fire(AttackDir). It does not require an RPC for this local action path.
+5. ComponentNetworkAction sends AttackS only when Owner.IsOwner is true. In an offline session without a uLink client-owned player, that condition is false, so this component does not forward the shot to a remote server. The local ComponentWeaponsProxy handler is therefore the intended execution route.
+
+A concrete offline-specific issue was found: WeaponBase.IsBusy() and IsFiring() previously reported timers only for Owner.IsOwner. Offline combatants are not uLink owners, so the original cooldown timer appeared inactive to the bot driver and WeaponBase.Fire(), potentially allowing shots to bypass the weapon's original fire cadence. WeaponBase now treats an explicitly registered offline combatant as locally authoritative for these two timer queries, but only while OfflineMatchAuthority is active. Existing multiplayer ownership behavior remains unchanged. The bot weapon driver is also gated by OfflineMatchAuthority.IsOfflineCombatant so it cannot drive a weapon outside an active registered offline match.
+
+Important remaining prerequisites and limits:
+
+- ComponentWeaponsProxy.HandleAction indexes Weapons[CurrentWeapon] directly. The offline character must have a valid initialized weapon dictionary and selected CurrentWeapon before an attack action is queued.
+- ComponentWeapons.Activate() obtains its loadout from PPIManager.Instance.GetPPI(Owner.NetworkView.owner). This remains network-identity keyed and is not yet an offline loadout solution. WeaponBase.InitializeModifiersFromUpgrades() also queries PPIManager, although it logs and returns when no PPI is found.
+- WeaponBase.LinkToOwner() must have run so WeaponBase.Owner, the shot transform, animation timing, and owner-specific weapon state are initialized. The source trace confirms the method, not that the offline prefab lifecycle invokes it.
+- AgentActionAttack itself starts ACTIVE. Its subsequent lifecycle is coordinated by the existing animation/action system; no custom SetSuccess/SetFailed behavior has been added to the offline bridge without proving the original contract.
+- No Unity 5.3.5f1 compilation or runtime test has been performed. Thus the event dispatch and weapon call are confirmed by static source inspection, while actual projectile spawning, animation, ammo cadence, and damage remain unverified in an offline scene.
