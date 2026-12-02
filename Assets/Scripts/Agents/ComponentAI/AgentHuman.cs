@@ -726,9 +726,6 @@ public class AgentHuman : Agent, IHitZoneOwner
 		BlackBoard.Health = 0;
 		IsAliveInternal = false;
 
-		if (OfflineMatchAuthority.IsAuthorityFor(this))
-			OfflineDeathmatchStats.RecordDeath(this, humanAttacker);
-
 		StartCoroutine(Fadeout());
 
 		BlackBoard.Desires.WeaponTriggerOn = false;
@@ -1412,6 +1409,9 @@ public class AgentHuman : Agent, IHitZoneOwner
 
 		BlackBoard.Health = 0;
 		IsAliveInternal = false;
+
+		if (OfflineMatchAuthority.IsAuthorityFor(this))
+			OfflineDeathmatchStats.RecordDeath(this, humanAttacker);
 
 		StartCoroutine(Fadeout());
 
