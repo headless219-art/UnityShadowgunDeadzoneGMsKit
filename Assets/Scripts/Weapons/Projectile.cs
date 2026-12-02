@@ -182,6 +182,11 @@ public class Projectile : MonoBehaviour
 
 	public virtual void ProjectileInit(Vector3 pos, Vector3 dir, InitSettings inSettings)
 	{
+		// Projectile objects may be pooled before the offline match is activated.
+		// Refresh the character hit-zone mask at use time, not only in Awake().
+		if (OfflineMatchAuthority.IsActive)
+			RayCastMask = ~(ObjectLayerMask.IgnoreRayCast | ObjectLayerMask.Ragdoll | ObjectLayerMask.Hat);
+
 		Settings = inSettings;
 		Transform.position = pos;
 		Transform.forward = dir;
